@@ -4,7 +4,7 @@ This document captures project knowledge to help AI agents work effectively with
 
 ## Repository
 
-- **Repository**: https://github.com/hickeroar/msteams-mcp
+- **Repository**: https://github.com/ITtyrano/msteams-mcp (forked from https://github.com/hickeroar/msteams-mcp)
 - **Install**: `npx -y msteams-mcp@latest` or clone the repo, `npm install && npm run build`, then point your MCP client to `dist/index.js`
 
 ## Project Overview
@@ -52,6 +52,7 @@ src/
 │   ├── calendar-api.ts   # Calendar/meetings API
 │   ├── transcript-api.ts # Meeting transcripts (Substrate WorkingSetFiles)
 │   ├── files-api.ts      # Shared files (Substrate AllFiles)
+│   ├── image-api.ts      # Inline AMS/public image download (skypetoken_asm)
 │   └── profile-api.ts    # Resolve MRIs to profiles (middleTier fetchShortProfile)
 ├── browser/              # Playwright browser automation (login only)
 │   ├── context.ts        # Persistent browser profile management
@@ -219,6 +220,7 @@ Session state and token cache files are protected by:
 | `teams_get_meetings` | Get meetings from calendar (upcoming/past by date range) |
 | `teams_get_transcript` | Get meeting transcript (requires threadId from teams_get_meetings) |
 | `teams_get_shared_files` | Get files and links shared in a conversation |
+| `teams_get_image` | Download and view an inline image from a message (returns MCP image block) via `url` or `conversationId` + `messageId` |
 
 ### Design Philosophy
 
