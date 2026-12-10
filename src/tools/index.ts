@@ -19,9 +19,17 @@ export interface ToolContext {
   server: TeamsServer;
 }
 
+/** An image content block returned alongside JSON data in an MCP tool response. */
+export interface ToolImage {
+  /** Base64-encoded image bytes. */
+  data: string;
+  /** MIME type (e.g. "image/png", "image/jpeg"). */
+  mimeType: string;
+}
+
 /** Result returned by tool handlers. */
 export type ToolResult = 
-  | { success: true; data: Record<string, unknown> }
+  | { success: true; data: Record<string, unknown>; images?: ToolImage[] }
   | { success: false; error: McpError };
 
 // Import Result type for the helper function

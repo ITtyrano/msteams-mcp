@@ -11,7 +11,7 @@ import { ErrorCode, createError } from '../types/errors.js';
 import { type Result, ok, err } from '../types/result.js';
 import { getUserDisplayName } from '../auth/token-extractor.js';
 import { requireMessageAuth, requireMessageAuthWithConfig, getTeamsBaseUrl, getTenantId } from '../utils/auth-guards.js';
-import { stripHtml, extractLinks, buildMessageLink, buildOneOnOneConversationId, extractObjectId, markdownToTeamsHtml, hasMarkdownFormatting, escapeHtmlChars, sanitizeLinkUrl, parseReactions, type ExtractedLink, type Reaction, type ReactionSummary } from '../utils/parsers.js';
+import { stripHtml, extractLinks, extractImages, buildMessageLink, buildOneOnOneConversationId, extractObjectId, markdownToTeamsHtml, hasMarkdownFormatting, escapeHtmlChars, sanitizeLinkUrl, parseReactions, type ExtractedLink, type ExtractedImage, type Reaction, type ReactionSummary } from '../utils/parsers.js';
 import { resolveNames } from './profile-api.js';
 import { SELF_CHAT_ID, MRI_ORGID_PREFIX, DEFAULT_WAIT_SECONDS, DEFAULT_WAIT_INTERVAL_SECONDS, MAX_WAIT_SECONDS } from '../constants.js';
 import { formatHumanReadableDate } from './chatsvc-common.js';
@@ -46,6 +46,8 @@ export interface ThreadMessage {
   isFromMe?: boolean;
   messageLink?: string;
   links?: ExtractedLink[];
+  /** Inline images extracted from message HTML (can be fetched with teams_get_image). */
+  images?: ExtractedImage[];
   /** For channel messages: the ID of the thread root post (if this is a reply within a thread) */
   threadRootId?: string;
   /** True if this message is a reply within a channel thread (not a top-level post) */
@@ -384,6 +386,7 @@ export async function getMessage(
     : undefined;
 
   const links = extractLinks(content);
+  const images = extractImages(content);
   const when = formatHumanReadableDate(timestamp);
 
   const { reactions, reactionSummary } = parseReactions(msg);
@@ -406,6 +409,7 @@ export async function getMessage(
     isFromMe: fromMri === auth.userMri,
     messageLink,
     links: links.length > 0 ? links : undefined,
+    images: images.length > 0 ? images : undefined,
     threadRootId: isThreadReply ? rootMessageId : undefined,
     isThreadReply: isThreadReply || undefined,
     reactions,
@@ -509,8 +513,9 @@ export async function getThreadMessages(
         })
       : undefined;
 
-    // Extract links before stripping HTML
+    // Extract links and inline images before stripping HTML
     const links = extractLinks(content);
+    const images = extractImages(content);
 
     // Format human-readable date with day of week to help LLMs
     const when = formatHumanReadableDate(timestamp);
@@ -532,6 +537,7 @@ export async function getThreadMessages(
       isFromMe: fromMri === auth.userMri,
       messageLink,
       links: links.length > 0 ? links : undefined,
+      images: images.length > 0 ? images : undefined,
       threadRootId: isThreadReply ? rootMessageId : undefined,
       isThreadReply: isThreadReply || undefined,
       reactions,

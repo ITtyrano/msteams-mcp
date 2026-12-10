@@ -2,11 +2,11 @@
  * HTML parsing and escaping utilities.
  */
 
-import type { ExtractedLink } from '../types/teams.js';
+import type { ExtractedLink, ExtractedImage } from '../types/teams.js';
 import { decodeSwiftAdaptiveCard, isUnsupportedCardPlaceholderUrl } from './parsers-cards.js';
 
-// Re-export ExtractedLink so existing imports from parsers.ts continue to work
-export type { ExtractedLink };
+// Re-export ExtractedLink and ExtractedImage so existing imports from parsers.ts continue to work
+export type { ExtractedLink, ExtractedImage };
 
 /**
  * Extracts links from HTML content before stripping.
@@ -48,6 +48,61 @@ export function extractLinks(html: string): ExtractedLink[] {
   }
 
   return links;
+}
+
+/**
+ * Extracts inline images from Teams message HTML before stripping tags.
+ *
+ * Parses `<img ...>` elements, keeping AMS hosted images (`*.asm.skype.com`,
+ * `*.asyncgw.teams.microsoft.com`, etc.) and external images (e.g. GIFs),
+ * while filtering out standard Teams inline emoji/emoticon sprites.
+ */
+export function extractImages(html: string): ExtractedImage[] {
+  const images: ExtractedImage[] = [];
+  const seen = new Set<string>();
+
+  const getAttr = (tag: string, name: string): string | undefined => {
+    const re = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i');
+    const match = re.exec(tag);
+    return match ? (match[1] ?? match[2]) : undefined;
+  };
+
+  for (const m of html.matchAll(/<img\s+[^>]*>/gi)) {
+    const tag = m[0];
+    const rawSrc = getAttr(tag, 'src');
+    if (!rawSrc) continue;
+
+    const url = rawSrc.replace(/&amp;/gi, '&').trim();
+    if (!/^https?:\/\//i.test(url)) continue;
+    if (seen.has(url)) continue;
+
+    const itemType = getAttr(tag, 'itemtype');
+    // Skip inline Teams emoji / emoticon sprites
+    if (itemType && /emoji/i.test(itemType)) continue;
+    if (/statics\.teams\.(?:cdn\.office\.net|microsoft\.com)/i.test(url) && /personal-expressions|emoticons/i.test(url)) {
+      continue;
+    }
+
+    seen.add(url);
+
+    const alt = getAttr(tag, 'alt');
+    const itemId = getAttr(tag, 'itemid');
+    const widthRaw = getAttr(tag, 'width');
+    const heightRaw = getAttr(tag, 'height');
+    const width = widthRaw ? Number.parseInt(widthRaw, 10) : NaN;
+    const height = heightRaw ? Number.parseInt(heightRaw, 10) : NaN;
+
+    const image: ExtractedImage = { url };
+    if (alt) image.alt = alt;
+    if (Number.isFinite(width) && width > 0) image.width = width;
+    if (Number.isFinite(height) && height > 0) image.height = height;
+    if (itemId) image.itemId = itemId;
+    if (itemType) image.itemType = itemType;
+
+    images.push(image);
+  }
+
+  return images;
 }
 
 /**

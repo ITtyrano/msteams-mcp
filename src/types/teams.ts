@@ -10,6 +10,16 @@ export interface ExtractedLink {
   contentType?: string;
 }
 
+/** An inline image extracted from message HTML content. */
+export interface ExtractedImage {
+  url: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+  itemId?: string;
+  itemType?: string;
+}
+
 export interface TeamsSearchResult {
   id: string;
   type: 'message' | 'file' | 'person';

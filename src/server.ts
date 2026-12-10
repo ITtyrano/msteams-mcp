@@ -38,7 +38,7 @@ import { getFavorites } from './api/csa-api.js';
 
 // Tool registry
 import { getToolDefinitions, invokeTool } from './tools/registry.js';
-import type { ToolContext } from './tools/index.js';
+import type { ToolContext, ToolImage } from './tools/index.js';
 
 // Types
 import { ErrorCode, createError, type McpError } from './types/errors.js';
@@ -86,17 +86,30 @@ export class TeamsServer implements ITeamsServer {
   }
 
   /**
-   * Returns a standard MCP success response.
+   * Returns a standard MCP success response, optionally including image blocks.
    */
-  private formatSuccess(data: Record<string, unknown>) {
-    return {
-      content: [
-        {
-          type: 'text' as const,
-          text: JSON.stringify({ success: true, ...data }, null, 2),
-        },
-      ],
-    };
+  private formatSuccess(data: Record<string, unknown>, images?: ToolImage[]) {
+    const content: Array<
+      | { type: 'text'; text: string }
+      | { type: 'image'; data: string; mimeType: string }
+    > = [
+      {
+        type: 'text' as const,
+        text: JSON.stringify({ success: true, ...data }, null, 2),
+      },
+    ];
+
+    if (images && images.length > 0) {
+      for (const img of images) {
+        content.push({
+          type: 'image' as const,
+          data: img.data,
+          mimeType: img.mimeType,
+        });
+      }
+    }
+
+    return { content };
   }
 
   // ───────────────────────────────────────────────────────────────────────────
@@ -373,7 +386,7 @@ export class TeamsServer implements ITeamsServer {
         const result = await invokeTool(name, args, ctx);
 
         if (result.success) {
-          return this.formatSuccess(result.data);
+          return this.formatSuccess(result.data, result.images);
         }
 
         // Auto-login retry for auth errors (skip for login/status tools themselves)
@@ -385,7 +398,7 @@ export class TeamsServer implements ITeamsServer {
             log.info('auto-login', 'Re-authentication succeeded, retrying tool...');
             const retryResult = await invokeTool(name, args, ctx);
             if (retryResult.success) {
-              return this.formatSuccess(retryResult.data);
+              return this.formatSuccess(retryResult.data, retryResult.images);
             }
             // Retry also failed after successful re-auth — log for diagnostics
             log.error('auto-login', `Retry failed after successful re-authentication: ${retryResult.error.message}`);

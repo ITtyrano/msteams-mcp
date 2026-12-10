@@ -14,7 +14,7 @@
  * - parsers-reactions: Emoji reaction parsing from raw messages
  */
 
-export { extractLinks, stripHtml, stripHtmlInline, escapeHtmlChars, sanitizeLinkUrl, type ExtractedLink } from './parsers-html.js';
+export { extractLinks, extractImages, stripHtml, stripHtmlInline, escapeHtmlChars, sanitizeLinkUrl, type ExtractedLink, type ExtractedImage } from './parsers-html.js';
 export { decodeSwiftAdaptiveCard, isUnsupportedCardPlaceholderUrl } from './parsers-cards.js';
 export { markdownToTeamsHtml, hasMarkdownFormatting } from './parsers-markdown.js';
 export {
